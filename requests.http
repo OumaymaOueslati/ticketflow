@@ -1,0 +1,197 @@
+### =====================================================================
+###  TicketFlow - scenario de test complet (client HTTP d'IntelliJ)
+###  Tout passe par la Gateway (port 8080), sauf la partie "services internes".
+###  Executer les requetes dans l'ordre : les tokens sont gardes automatiquement.
+### =====================================================================
+
+### 1. Catalogue public (visiteur, sans token)
+GET http://localhost:8080/api/evenements
+
+### 2. Catalogue filtre (ville, date, categorie)
+GET http://localhost:8080/api/evenements?ville=Tunis&categorie=MATCH
+
+### 3. Sans token -> 401
+GET http://localhost:8080/api/reservations
+
+### 4. Inscription d'un nouveau client
+POST http://localhost:8080/api/auth/register
+Content-Type: application/json
+
+{ "nom": "Hadir Ben Salem", "email": "hadir@mail.tn", "motDePasse": "hadir123" }
+
+### 5. Connexion du client -> token JWT
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "email": "client@ticketflow.tn", "motDePasse": "client123" }
+
+> {% client.global.set("tokenClient", response.body.token); %}
+
+### 6. Connexion de l'organisateur
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "email": "organisateur@ticketflow.tn", "motDePasse": "orga123" }
+
+> {% client.global.set("tokenOrga", response.body.token); %}
+
+### 7. Connexion de l'administrateur
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@ticketflow.tn", "motDePasse": "admin123" }
+
+> {% client.global.set("tokenAdmin", response.body.token); %}
+
+### 8. Mauvais mot de passe -> 403
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "email": "client@ticketflow.tn", "motDePasse": "faux" }
+
+### =====================================================================
+###  Evenements (Nouha)
+### =====================================================================
+
+### 9. L'organisateur cree un evenement -> 201 EN_ATTENTE_VALIDATION
+POST http://localhost:8080/api/evenements
+Authorization: Bearer {{tokenOrga}}
+Content-Type: application/json
+
+{
+  "titre": "Concert Balti",
+  "lieu": "Coupole d'El Menzah",
+  "ville": "Tunis",
+  "date": "2027-05-10T20:00:00",
+  "categorie": "CONCERT",
+  "categories": [
+    { "nom": "VIP", "prix": 120, "capacite": 100 },
+    { "nom": "Standard", "prix": 45, "capacite": 800 }
+  ]
+}
+
+### 10. Un client ne peut pas creer d'evenement -> 403
+POST http://localhost:8080/api/evenements
+Authorization: Bearer {{tokenClient}}
+Content-Type: application/json
+
+{ "titre": "Test", "lieu": "X", "ville": "Sfax", "date": "2027-01-01T20:00:00", "categorie": "AUTRE",
+  "categories": [ { "nom": "Unique", "prix": 10, "capacite": 10 } ] }
+
+### 11. L'administrateur voit les evenements a valider
+GET http://localhost:8080/api/evenements/en-attente
+Authorization: Bearer {{tokenAdmin}}
+
+### 12. L'administrateur valide l'evenement 4 (celui cree a l'etape 9)
+PUT http://localhost:8080/api/evenements/4/validation
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "decision": "VALIDE" }
+
+### =====================================================================
+###  Reservation et paiement (Oumayma + Hadir)
+### =====================================================================
+
+### 13. Reserver 2 places "Standard" du concert (evenement 1, categorie 2) -> 201 EN_ATTENTE
+POST http://localhost:8080/api/reservations
+Authorization: Bearer {{tokenClient}}
+Content-Type: application/json
+
+{ "evenementId": 1, "categorieId": 2, "quantite": 2 }
+
+> {% client.global.set("reservationId", response.body.id); %}
+
+### 14. Les places restantes ont diminue (500 -> 498)
+GET http://localhost:8080/api/evenements/1
+
+### 15. Payer -> 200 CONFIRMEE + billet avec QR code + notification Kafka
+POST http://localhost:8080/api/reservations/{{reservationId}}/paiement
+Authorization: Bearer {{tokenClient}}
+Content-Type: application/json
+
+{ "mode": "CARTE" }
+
+### 16. Mes reservations
+GET http://localhost:8080/api/reservations
+Authorization: Bearer {{tokenClient}}
+
+### 17. Mon billet (JSON avec l'image du QR code en base64)
+GET http://localhost:8080/api/reservations/{{reservationId}}/billet
+Authorization: Bearer {{tokenClient}}
+
+### 18. Image PNG du QR code
+GET http://localhost:8080/api/reservations/{{reservationId}}/billet/qrcode
+Authorization: Bearer {{tokenClient}}
+
+### 19. Survente impossible : la Tribune du derby n'a que 2 places -> 409 au-dela
+POST http://localhost:8080/api/reservations
+Authorization: Bearer {{tokenClient}}
+Content-Type: application/json
+
+{ "evenementId": 2, "categorieId": 3, "quantite": 3 }
+
+### 20. Reserver 2 places VIP (2 x 150 DT), pour tester l'annulation avant paiement
+POST http://localhost:8080/api/reservations
+Authorization: Bearer {{tokenClient}}
+Content-Type: application/json
+
+{ "evenementId": 1, "categorieId": 1, "quantite": 2 }
+
+> {% client.global.set("reservation2", response.body.id); %}
+
+### 20 bis. Annuler une reservation EN_ATTENTE (pas de remboursement, places rendues)
+DELETE http://localhost:8080/api/reservations/{{reservation2}}
+Authorization: Bearer {{tokenClient}}
+
+### 21. Annuler la reservation confirmee -> remboursement + places liberees
+DELETE http://localhost:8080/api/reservations/{{reservationId}}
+Authorization: Bearer {{tokenClient}}
+
+### 22. Statistiques des ventes (administrateur)
+GET http://localhost:8080/api/reservations/statistiques
+Authorization: Bearer {{tokenAdmin}}
+
+### =====================================================================
+###  Services internes (appel direct, sans Gateway) - Hadir
+### =====================================================================
+
+### 23. Paiements d'une reservation
+GET http://localhost:8084/paiements?reservationId={{reservationId}}
+
+### 24. Paiement direct au-dela du plafond -> statut REFUSE
+POST http://localhost:8084/paiements
+Content-Type: application/json
+
+{ "reservationId": 999, "montant": 5000, "mode": "CARTE" }
+
+### 25. Mode de paiement inconnu -> 400
+POST http://localhost:8084/paiements
+Content-Type: application/json
+
+{ "reservationId": 998, "montant": 50, "mode": "CHEQUE" }
+
+### 26. Notifications envoyees (consommateur Kafka)
+GET http://localhost:8085/notifications
+
+### 27. Notification d'une reservation
+GET http://localhost:8085/notifications?reservationId={{reservationId}}
+
+### 28. Renvoyer une notification
+POST http://localhost:8085/notifications/1/renvoi
+
+### =====================================================================
+###  Observabilite
+### =====================================================================
+
+### 29. Etat des Circuit Breakers de la billetterie
+GET http://localhost:8083/actuator/circuitbreakers
+
+### 30. Metriques metier
+GET http://localhost:8083/actuator/metrics/ticketflow.reservations
+
+###
+GET http://localhost:8083/actuator/metrics/ticketflow.paiements
+
+### 31. Routes de la Gateway
+GET http://localhost:8080/actuator/gateway/routes

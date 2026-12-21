@@ -1,0 +1,114 @@
+# TicketFlow : tout le systeme demarre avec une seule commande
+#   docker compose up --build
+# Pour lancer les services dans IntelliJ, demarrer seulement Kafka et Zipkin :
+#   docker compose up -d kafka zipkin
+
+x-microservice: &microservice
+  restart: on-failure
+  environment:
+    SPRING_PROFILES_ACTIVE: docker
+    # Sans "optional:" : le service redemarre tant que le Config Server n'est pas pret
+    SPRING_CONFIG_IMPORT: configserver:http://config-server:9999
+  depends_on:
+    - config-server
+    - eureka-server
+
+services:
+
+  # ---------------- Infrastructure ----------------
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: kafka
+    ports:
+      - "9094:9094"          # acces depuis le PC (services lances dans IntelliJ)
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+  zipkin:
+    image: openzipkin/zipkin:3
+    container_name: zipkin
+    ports:
+      - "9411:9411"          # traces de bout en bout : http://localhost:9411
+
+  eureka-server:
+    build: ./eureka-server
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+
+  config-server:
+    build: ./config-server
+    container_name: config-server
+    restart: on-failure
+    ports:
+      - "9999:9999"
+    volumes:
+      - ./config-repo:/config-repo
+    environment:
+      SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS: file:/config-repo/
+      EUREKA_URL: http://eureka-server:8761/eureka/
+    depends_on:
+      - eureka-server
+
+  # ---------------- Point d'entree ----------------
+  gateway:
+    <<: *microservice
+    build: ./gateway
+    container_name: gateway
+    ports:
+      - "8080:8080"
+
+  # ---------------- Microservices metier ----------------
+  ms-utilisateur-service:
+    <<: *microservice
+    build: ./ms-utilisateur-service
+    container_name: ms-utilisateur-service
+    ports:
+      - "8081:8081"
+
+  ms-evenement-service:
+    <<: *microservice
+    build: ./ms-evenement-service
+    container_name: ms-evenement-service
+    ports:
+      - "8082:8082"
+
+  ms-billetterie-service:
+    <<: *microservice
+    build: ./ms-billetterie-service
+    container_name: ms-billetterie-service
+    ports:
+      - "8083:8083"
+    depends_on:
+      - config-server
+      - eureka-server
+      - kafka
+
+  ms-paiement-service:
+    <<: *microservice
+    build: ./ms-paiement-service
+    container_name: ms-paiement-service
+    ports:
+      - "8084:8084"
+
+  ms-notification-service:
+    <<: *microservice
+    build: ./ms-notification-service
+    container_name: ms-notification-service
+    ports:
+      - "8085:8085"
+    depends_on:
+      - config-server
+      - eureka-server
+      - kafka
