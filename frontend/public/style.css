@@ -1,0 +1,46 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f4f5fb; color: #1f2433; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 24px; background: #d63a6e; color: #fff; }
+.logo { font-size: 22px; font-weight: 700; }
+nav { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+nav button { background: transparent; color: #fff; border: 2px solid transparent; }
+nav button.actif { border-color: #fff; }
+#user { display: flex; align-items: center; gap: 8px; }
+button { background: #2851a3; color: #fff; border: 0; border-radius: 8px; padding: 9px 14px; font-size: 15px; cursor: pointer; }
+button:hover { opacity: .9; }
+button.petit { padding: 6px 10px; font-size: 13px; }
+button.rouge { background: #c0392b; }
+button.vert { background: #1e8449; }
+.badge { background: #fff; color: #d63a6e; border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 700; }
+.vue { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+.carte { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.login { max-width: 380px; margin: 40px auto; }
+.login h1 { margin-top: 0; color: #d63a6e; }
+label { display: block; margin: 10px 0; font-weight: 600; font-size: 14px; }
+input, select { display: block; width: 100%; margin-top: 4px; padding: 9px; font-size: 16px; border: 1px solid #ccd; border-radius: 8px; }
+.ligne { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.ligne label { margin: 0; }
+.aide { color: #667; font-size: 14px; margin-bottom: 6px; }
+.comptes { display: flex; gap: 6px; flex-wrap: wrap; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.evt h3 { margin: 0 0 4px; }
+.evt .info { color: #667; font-size: 14px; margin-bottom: 10px; }
+.cat { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid #eee; font-size: 14px; }
+.stat { text-align: center; }
+.stat b { display: block; font-size: 30px; color: #2851a3; }
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; margin: 10px 0 20px; font-size: 14px; }
+th, td { padding: 9px 10px; border-bottom: 1px solid #eee; text-align: left; }
+th { background: #eef0f8; }
+td button { margin: 2px; }
+.statut { font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
+.CONFIRMEE, .PAYE, .ENVOYEE { background: #d5f5e3; color: #1e8449; }
+.EN_ATTENTE { background: #fdebd0; color: #b9770e; }
+.ANNULEE, .EXPIREE, .REFUSE, .ECHEC { background: #fadbd8; color: #c0392b; }
+.REMBOURSE { background: #e8daef; color: #7d3c98; }
+#message { max-width: 1100px; margin: 16px auto 0; padding: 12px 16px; border-radius: 8px; font-weight: 600; }
+#message.ok { background: #d5f5e3; color: #1e8449; }
+#message.erreur { background: #fadbd8; color: #c0392b; }
+#billet { margin-top: 10px; text-align: center; }
+#billet img { width: 200px; height: 200px; image-rendering: pixelated; }
+pre { white-space: pre-wrap; background: #f7f8fc; padding: 10px; border-radius: 8px; font-size: 13px; }
+[hidden] { display: none !important; }
