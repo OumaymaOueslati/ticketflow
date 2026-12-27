@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TicketFlow</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">🎫 TicketFlow</div>
+  <nav id="menu" hidden>
+    <button data-vue="evenements" class="actif">Événements</button>
+    <button data-vue="reservations" data-role="CLIENT">Mes réservations</button>
+    <button data-vue="stats" data-role="ADMINISTRATEUR">Statistiques</button>
+    <button data-vue="services">Paiements &amp; notifications</button>
+  </nav>
+  <div id="user" hidden><span id="userNom"></span> <span id="userRole" class="badge"></span> <button id="deco" class="petit">Déconnexion</button></div>
+</header>
+
+<div id="message" hidden></div>
+
+<!-- Connexion -->
+<section id="vue-login" class="vue">
+  <div class="carte login">
+    <h1>Connexion</h1>
+    <form id="formLogin">
+      <label>E-mail <input id="email" type="email" required value="client@ticketflow.tn"></label>
+      <label>Mot de passe <input id="mdp" type="password" required value="client123"></label>
+      <button type="submit">Se connecter</button>
+    </form>
+    <p class="aide">Comptes de test :</p>
+    <div class="comptes">
+      <button class="petit" data-email="client@ticketflow.tn" data-mdp="client123">Client</button>
+      <button class="petit" data-email="organisateur@ticketflow.tn" data-mdp="orga123">Organisateur</button>
+      <button class="petit" data-email="admin@ticketflow.tn" data-mdp="admin123">Administrateur</button>
+    </div>
+  </div>
+</section>
+
+<!-- Catalogue (GET /api/evenements -> ms-evenement) -->
+<section id="vue-evenements" class="vue" hidden>
+  <h2>Événements</h2>
+  <div id="listeEvenements" class="grille"></div>
+</section>
+
+<!-- Reservations du client (ms-billetterie) -->
+<section id="vue-reservations" class="vue" hidden>
+  <h2>Mes réservations</h2>
+  <table>
+    <thead><tr><th>N°</th><th>Événement</th><th>Catégorie</th><th>Qté</th><th>Montant</th><th>Statut</th><th>Actions</th></tr></thead>
+    <tbody id="listeReservations"></tbody>
+  </table>
+  <div id="billet" class="carte" hidden></div>
+</section>
+
+<!-- Statistiques admin -->
+<section id="vue-stats" class="vue" hidden>
+  <h2>Statistiques des ventes</h2>
+  <div id="stats" class="grille"></div>
+</section>
+
+<!-- Mes services : ms-paiement et ms-notification -->
+<section id="vue-services" class="vue" hidden>
+  <h2>ms-paiement-service</h2>
+  <form id="formPaiements" class="ligne">
+    <label>N° de réservation <input id="resaId" type="number" min="1" value="1" required></label>
+    <button type="submit">Voir les paiements</button>
+  </form>
+  <table>
+    <thead><tr><th>Id</th><th>Réservation</th><th>Montant</th><th>Mode</th><th>Statut</th><th>Motif</th><th>Date</th></tr></thead>
+    <tbody id="listePaiements"></tbody>
+  </table>
+
+  <h2>ms-notification-service <button id="majNotif" class="petit">Actualiser</button></h2>
+  <div id="listeNotifications"></div>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
